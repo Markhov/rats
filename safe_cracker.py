@@ -1,50 +1,33 @@
-"""Use hill climbing to crack a lock combination."""
-import time
-from random import randint, randrange
+"""Safe cracker CLI wrapper (hill climbing & evolutionary solvers).
 
-def fitness(combo, attempt):
-    """Compare items in two lists and count number of matches."""
-    grade = 0
-    for i, j in zip(combo, attempt):
-        if i == j:
-            grade += 1
-    return grade
+Preserves backward compatibility with the original standalone `safe_cracker.py`
+script while delegating to the upgraded `rats.crackers` package.
+"""
 
-def main():
-    """Enter lock combination & run hill climbing algorithm to find solution."""
-    combination = '6822858902'
-    print("Combination = {}".format(combination))
-    # convert combination to list:
-    combo = [int(i) for i in combination]
+from __future__ import annotations
 
-    # generate guess at combination & grade fitness:
-    best_attempt = [0] * len(combo)
-    best_attempt_grade = fitness(combo, best_attempt)
+import sys
+from pathlib import Path
 
-    count = 0
+_SRC_DIR = Path(__file__).resolve().parent / "src"
+if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
-    # evolve guess           
-    while best_attempt != combo:
-        # crossover
-        next_try = best_attempt[:]
-        # mutate
-        lock_wheel = randrange(0, len(combo))
-        next_try[lock_wheel] = randint(0, 9)
-        # grade & select
-        next_try_grade = fitness(combo, next_try)
-        if next_try_grade > best_attempt_grade:
-            best_attempt = next_try[:]
-            best_attempt_grade = next_try_grade
-        print(next_try, best_attempt)
-        count += 1
+from rats.cli import main as _cli_main  # noqa: E402
+from rats.crackers import (  # noqa: E402
+    DEFAULT_SAFE_COMBO,
+    crack_hill_climbing,
+    fitness,
+)
 
-    print()
-    print("Cracked! {}".format(best_attempt), end=' ')
-    print("in {} tries!".format(count))
+__all__ = ["DEFAULT_SAFE_COMBO", "crack_hill_climbing", "fitness", "main"]
 
-if __name__ == '__main__':    
-    start_time = time.time()
-    main()
-    end_time = time.time()
-    duration = end_time - start_time
-    print("\nRuntime for this program was {:.5f} seconds.".format(duration))            
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the safe cracker via the unified CLI (defaults to hill-climb)."""
+    args = sys.argv[1:] if argv is None else argv
+    return _cli_main(["crack", *args])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
